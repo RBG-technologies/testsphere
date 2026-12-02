@@ -11,7 +11,7 @@ export const Footer: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-slate-900">
-              TestSphere — QA Automation Practice Platform ({envMeta.env})
+              RBG technologies — QA Automation Practice Platform ({envMeta.env})
             </p>
             <p className="text-xs text-slate-500 mt-1">
               Built for Playwright TypeScript E2E &amp; API Testing across DEV, QA, and UAT environments.

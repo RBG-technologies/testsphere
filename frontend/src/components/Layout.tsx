@@ -59,13 +59,15 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/"
-              className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900"
+              className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900"
               data-testid="brand-logo"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-                TS
-              </span>
-              <span>TestSphere</span>
+              <img
+                src="/rbg-logo.png"
+                alt="RBG technologies logo"
+                className="h-9 w-9 rounded-full object-cover shadow-sm ring-1 ring-slate-200"
+              />
+              <span>RBG technologies</span>
             </Link>
 
             <span
@@ -264,7 +266,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       <footer className="border-t border-slate-200 bg-white py-6 mt-12">
         <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-slate-700">TestSphere QA Practice Platform</span>
+            <img
+              src="/rbg-logo.png"
+              alt="RBG technologies logo"
+              className="h-5 w-5 rounded-full object-cover"
+            />
+            <span className="font-semibold text-slate-700">RBG technologies QA Practice Platform</span>
             <span>•</span>
             <span>Environment: {envMeta.env}</span>
             {envMeta.restrictedAdmin && (

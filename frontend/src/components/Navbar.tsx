@@ -49,10 +49,12 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900"
               data-testid="brand-logo"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
-                <ShoppingBag className="h-5 w-5" />
-              </span>
-              <span>TestSphere</span>
+              <img
+                src="/rbg-logo.png"
+                alt="RBG technologies logo"
+                className="h-9 w-9 rounded-full object-cover shadow-sm"
+              />
+              <span>RBG technologies</span>
             </Link>
 
             <span

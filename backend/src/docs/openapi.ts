@@ -4,7 +4,7 @@ export function buildOpenApiSpec() {
   return {
     openapi: '3.0.3',
     info: {
-      title: `TestSphere REST API (${config.appEnv})`,
+      title: `RBG technologies REST API (${config.appEnv})`,
       version: '1.0.0',
       description:
         'E-commerce QA Automation Practice API supporting Playwright APIRequestContext, Postman, and multi-environment testing across DEV, QA, and UAT.',

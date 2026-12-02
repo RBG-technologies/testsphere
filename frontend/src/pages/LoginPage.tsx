@@ -57,7 +57,7 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="mx-auto max-w-md py-8">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">Sign in to TestSphere</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Sign in to RBG technologies</h1>
         <p className="mt-1 text-sm text-slate-600">Access your account, orders, and QA tools.</p>
 
         {error && (

@@ -25,9 +25,14 @@ export const HomePage: React.FC = () => {
     <div className="space-y-12">
       <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 px-6 py-14 text-white shadow-xl sm:px-12">
         <div className="mx-auto max-w-4xl text-center">
+          <img
+            src="/rbg-logo.png"
+            alt="RBG technologies logo"
+            className="mx-auto mb-4 h-20 w-20 rounded-full object-cover shadow-lg ring-2 ring-indigo-400/40"
+          />
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/20 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-200">
             <Sparkles className="h-4 w-4" />
-            Real-Time QA Automation Practice Platform
+            RBG technologies — QA Automation Practice Platform
           </div>
           <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-5xl">
             Practice End-to-End &amp; API Testing on a Production-Style E-Commerce App

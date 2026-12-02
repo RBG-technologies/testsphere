@@ -33,7 +33,7 @@ const DEFAULT_ENV_META: EnvMetadata = {
   env: ['DEV', 'QA', 'UAT'].includes(fallbackEnv) ? fallbackEnv : 'DEV',
   displayName: `${fallbackEnv} Environment`,
   badgeColor: fallbackEnv === 'QA' ? 'blue' : fallbackEnv === 'UAT' ? 'green' : 'orange',
-  description: 'TestSphere QA Automation Practice Platform',
+  description: 'RBG technologies QA Automation Practice Platform',
   debugLogging: fallbackEnv === 'DEV',
   restrictedAdmin: fallbackEnv === 'UAT',
   sessionTimeoutMinutes: 60,

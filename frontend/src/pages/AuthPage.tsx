@@ -126,11 +126,16 @@ export const AuthPage: React.FC<{ mode: AuthMode }> = ({ mode }) => {
     <div className="mx-auto max-w-md py-8">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
+          <img
+            src="/rbg-logo.png"
+            alt="RBG technologies logo"
+            className="mx-auto mb-3 h-14 w-14 rounded-full object-cover shadow-md ring-2 ring-indigo-100"
+          />
           <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-            TestSphere • {envMeta.env}
+            RBG technologies • {envMeta.env}
           </span>
           <h1 className="mt-3 text-2xl font-bold text-slate-900">
-            {mode === 'login' && 'Sign in to TestSphere'}
+            {mode === 'login' && 'Sign in to RBG technologies'}
             {mode === 'register' && 'Create a Practice Account'}
             {mode === 'forgot' && 'Forgot Password'}
             {mode === 'reset' && 'Reset Your Password'}
@@ -226,7 +231,7 @@ export const AuthPage: React.FC<{ mode: AuthMode }> = ({ mode }) => {
             </button>
 
             <p className="text-center text-sm text-slate-600">
-              New to TestSphere?{' '}
+              New to RBG technologies?{' '}
               <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
                 Create an account
               </Link>

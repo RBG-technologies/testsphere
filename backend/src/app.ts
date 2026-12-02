@@ -85,7 +85,7 @@ export function createApp() {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>TestSphere API Docs (${config.appEnv})</title>
+  <title>RBG technologies API Docs (${config.appEnv})</title>
   <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
 </head>
 <body>

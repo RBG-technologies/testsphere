@@ -53,7 +53,7 @@ export async function apiRequest<T = unknown>(
       headers,
     });
   } catch {
-    throw new ApiError('Network error: Unable to reach TestSphere API server.', 0);
+    throw new ApiError('Network error: Unable to reach RBG technologies API server.', 0);
   }
 
   let data: Record<string, unknown> = {};
