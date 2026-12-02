@@ -1,0 +1,9 @@
+node_modules
+backend/data
+backend/dist
+frontend/dist
+playwright-tests
+docs
+supabase
+.env*
+*.db

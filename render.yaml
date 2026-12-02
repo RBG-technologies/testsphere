@@ -1,0 +1,70 @@
+services:
+  - type: web
+    name: testsphere-api-dev
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: APP_ENV
+        value: DEV
+      - key: DB_SCHEMA
+        value: dev
+      - key: DEBUG_LOGGING
+        value: "true"
+      - key: SESSION_TIMEOUT_MINUTES
+        value: "60"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: testsphere-api-qa
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: APP_ENV
+        value: QA
+      - key: DB_SCHEMA
+        value: qa
+      - key: DEBUG_LOGGING
+        value: "false"
+      - key: SESSION_TIMEOUT_MINUTES
+        value: "30"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: testsphere-api-uat
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: APP_ENV
+        value: UAT
+      - key: DB_SCHEMA
+        value: uat
+      - key: DEBUG_LOGGING
+        value: "false"
+      - key: SESSION_TIMEOUT_MINUTES
+        value: "20"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+

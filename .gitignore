@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+.env
+.env.local
+.env.*.local
+*.db
+*.db-journal
+*.db-wal
+backend/data
+playwright-report
+test-results
+.DS_Store
+Thumbs.db
+coverage

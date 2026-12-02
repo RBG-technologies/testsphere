@@ -1,0 +1,35 @@
+{
+  "name": "testsphere",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TestSphere - Real-Time QA Automation Practice Platform (DEV, QA, UAT)",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:dev": "concurrently \"npm run dev:backend:dev\" \"npm run dev:frontend:dev\"",
+    "dev:qa": "concurrently \"npm run dev:backend:qa\" \"npm run dev:frontend:qa\"",
+    "dev:uat": "concurrently \"npm run dev:backend:uat\" \"npm run dev:frontend:uat\"",
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:backend:dev": "npm --workspace=backend run dev:dev",
+    "dev:backend:qa": "npm --workspace=backend run dev:qa",
+    "dev:backend:uat": "npm --workspace=backend run dev:uat",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "dev:frontend:dev": "npm --workspace=frontend run dev:dev",
+    "dev:frontend:qa": "npm --workspace=frontend run dev:qa",
+    "dev:frontend:uat": "npm --workspace=frontend run dev:uat",
+    "build": "npm --workspace=backend run build && npm --workspace=frontend run build",
+    "seed:dev": "npm --workspace=backend run seed:dev",
+    "seed:qa": "npm --workspace=backend run seed:qa",
+    "seed:uat": "npm --workspace=backend run seed:uat",
+    "seed:all": "npm run seed:dev && npm run seed:qa && npm run seed:uat",
+    "test:api": "npm --workspace=backend run test",
+    "test:e2e": "npm --workspace=playwright-tests run test"
+  },
+  "workspaces": [
+    "backend",
+    "frontend",
+    "playwright-tests"
+  ],
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

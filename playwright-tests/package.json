@@ -1,0 +1,20 @@
+{
+  "name": "testsphere-playwright",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:dev": "cross-env TEST_ENV=DEV playwright test",
+    "test:qa": "cross-env TEST_ENV=QA playwright test",
+    "test:uat": "cross-env TEST_ENV=UAT playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.1",
+    "@types/node": "^22.13.4",
+    "cross-env": "^7.0.3",
+    "typescript": "^5.7.3"
+  }
+}
