@@ -67,24 +67,45 @@ class DatabaseAdapter {
     return this.initPromise;
   }
 
+  private async withPgTx<T>(fn: (client: { query: (q: string, p?: unknown[]) => Promise<{ rows: any[]; rowCount: number | null }> }) => Promise<T>): Promise<T> {
+    const client = await this.connectPgWithRetry();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SET LOCAL search_path TO "${config.dbSchema}", public`);
+      const out = await fn(client);
+      await client.query('COMMIT');
+      return out;
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
   private async performInit(): Promise<void> {
     if (this.initialized) return;
 
     if (this.engine === 'postgres') {
       if (!this.pgPool) {
+        // Use Supabase Supavisor Transaction Pooler (:6543) in serverless environments so frozen Lambdas never exhaust the 15-connection session pool.
+        const effectiveUrl =
+          Boolean(process.env.VERCEL) && config.databaseUrl.includes('.pooler.supabase.com:5432')
+            ? config.databaseUrl.replace(':5432/', ':6543/')
+            : config.databaseUrl;
+
         this.pgPool = new Pool({
-          connectionString: config.databaseUrl,
+          connectionString: effectiveUrl,
           max: 1,
           idleTimeoutMillis: 1000,
           connectionTimeoutMillis: 10000,
           allowExitOnIdle: true,
-          ssl: config.databaseUrl.includes('localhost') || config.databaseUrl.includes('127.0.0.1')
+          ssl: effectiveUrl.includes('localhost') || effectiveUrl.includes('127.0.0.1')
             ? false
             : { rejectUnauthorized: false },
         });
       }
-      const client = await this.connectPgWithRetry();
-      try {
+      await this.withPgTx(async (client) => {
         const schemaExists = await client.query(
           'SELECT 1 FROM information_schema.schemata WHERE schema_name = $1',
           [config.dbSchema]
@@ -99,11 +120,6 @@ class DatabaseAdapter {
         if (pgReady.rowCount === 0) {
           await client.query(getSchemaPostgres(config.dbSchema).replace(/CREATE SCHEMA IF NOT EXISTS "[^"]+";\s*/i, ''));
         }
-      } finally {
-        client.release();
-      }
-      this.pgPool.on('connect', (c) => {
-        c.query(`SET search_path TO "${config.dbSchema}", public`).catch(() => undefined);
       });
     } else {
       const { DatabaseSync: SqliteDatabaseSync } = await import('node:sqlite');
@@ -120,14 +136,10 @@ class DatabaseAdapter {
   async query<T = DbRow>(sql: string, params: unknown[] = []): Promise<T[]> {
     await this.init();
     if (this.pgPool) {
-      const client = await this.connectPgWithRetry();
-      try {
-        await client.query(`SET search_path TO "${config.dbSchema}", public`);
+      return this.withPgTx(async (client) => {
         const res = await client.query(sql, params);
         return res.rows as T[];
-      } finally {
-        client.release();
-      }
+      });
     }
 
     const { sql: sqliteSql, params: sqliteParams } = translateToSqlite(sql, params);
@@ -143,18 +155,19 @@ class DatabaseAdapter {
   async run(sql: string, params: unknown[] = []): Promise<RunResult> {
     await this.init();
     if (this.pgPool) {
-      const client = await this.connectPgWithRetry();
-      try {
-        await client.query(`SET search_path TO "${config.dbSchema}", public`);
+      return this.withPgTx(async (client) => {
         const isInsert = /^\s*INSERT\s+/i.test(sql) && !/\bRETURNING\b/i.test(sql);
         const pgSql = isInsert ? `${sql.trim().replace(/;$/, '')} RETURNING id` : sql;
+        await client.query('SAVEPOINT sp_ins');
         try {
           const res = await client.query(pgSql, params);
+          await client.query('RELEASE SAVEPOINT sp_ins');
           return {
             lastInsertRowid: res.rows?.[0]?.id ? Number(res.rows[0].id) : 0,
             changes: res.rowCount ?? 0,
           };
         } catch (err) {
+          await client.query('ROLLBACK TO SAVEPOINT sp_ins');
           // Tables with non-id primary keys (e.g. bugs) fail RETURNING id; retry raw SQL
           if (isInsert) {
             const res = await client.query(sql, params);
@@ -162,9 +175,7 @@ class DatabaseAdapter {
           }
           throw err;
         }
-      } finally {
-        client.release();
-      }
+      });
     }
 
     const { sql: sqliteSql, params: sqliteParams } = translateToSqlite(sql, params);
@@ -179,13 +190,9 @@ class DatabaseAdapter {
   async execRaw(sql: string): Promise<void> {
     await this.init();
     if (this.pgPool) {
-      const client = await this.connectPgWithRetry();
-      try {
-        await client.query(`SET search_path TO "${config.dbSchema}", public`);
+      await this.withPgTx(async (client) => {
         await client.query(sql);
-      } finally {
-        client.release();
-      }
+      });
     } else {
       this.sqlite!.exec(sql);
     }
