@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Filter, Search, ShoppingCart, Star } from 'lucide-react';
+import { Filter, Heart, Search, ShoppingCart, Star } from 'lucide-react';
 import { ApiError, apiRequest, formatINR, resolveAssetUrl } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Category, Product } from '../types';
@@ -26,6 +26,18 @@ export const ProductsPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [wishlistIds, setWishlistIds] = useState<number[]>([]);
+  const [wishlistOnly, setWishlistOnly] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setWishlistIds([]);
+      return;
+    }
+    apiRequest<{ items: Array<{ productId: number }> }>('/playground/wishlist', { skipAuthRedirect: true })
+      .then((res) => setWishlistIds((res.items || []).map((i) => i.productId)))
+      .catch(() => undefined);
+  }, [user]);
 
   useEffect(() => {
     apiRequest<{ categories: Category[] }>('/categories')
@@ -113,6 +125,26 @@ export const ProductsPage: React.FC = () => {
     }
   };
 
+  const handleToggleWishlist = async (product: Product) => {
+    if (!user) {
+      showToast('Please sign in to save items to your wishlist.', 'info');
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await apiRequest<{ wishlisted: boolean }>('/playground/wishlist/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ productId: product.id }),
+      });
+      setWishlistIds((prev) =>
+        res.wishlisted ? (prev.includes(product.id) ? prev : [...prev, product.id]) : prev.filter((id) => id !== product.id)
+      );
+      showToast(res.wishlisted ? `Saved "${product.name}" to wishlist.` : `Removed "${product.name}" from wishlist.`, 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Could not update wishlist.', 'error');
+    }
+  };
+
   const handleNextPage = () => {
     // BUG-005: In DEV, clicking Next on page 1 skips page 2 and goes to page 3
     if (flags.ui_pagination_skip_page && page === 1 && totalPages >= 3) {
@@ -136,11 +168,28 @@ export const ProductsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Product Catalog</h1>
-          <p className="text-sm text-slate-600">
-            Showing <span data-testid="products-total-count">{totalItems}</span> product(s)
-          </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Product Catalog</h1>
+            <p className="text-sm text-slate-600">
+              Showing <span data-testid="products-total-count">{totalItems}</span> product(s)
+            </p>
+          </div>
+          {user && (
+            <button
+              type="button"
+              data-testid="wishlist-filter-btn"
+              onClick={() => setWishlistOnly((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                wishlistOnly
+                  ? 'border-rose-300 bg-rose-50 text-rose-700'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${wishlistOnly ? 'fill-rose-500 text-rose-500' : ''}`} />
+              Wishlist ({wishlistIds.length})
+            </button>
+          )}
         </div>
 
         <form onSubmit={handleSearchSubmit} className="relative w-full md:w-96">
@@ -312,9 +361,12 @@ export const ProductsPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-testid="product-grid">
-          {products.map((product) => {
+          {products
+            .filter((product) => !wishlistOnly || wishlistIds.includes(product.id))
+            .map((product) => {
             const outOfStock = product.stock <= 0;
             const allowOrderZeroStock = Boolean(flags.func_order_zero_stock);
+            const isWishlisted = wishlistIds.includes(product.id);
             return (
               <article
                 key={product.id}
@@ -358,17 +410,32 @@ export const ProductsPage: React.FC = () => {
                   )}
                 </p>
 
-                <button
-                  type="button"
-                  disabled={outOfStock && !allowOrderZeroStock}
-                  onClick={() => handleAddToCart(product)}
-                  data-testid="add-to-cart"
-                  data-product-id={product.id}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-                >
-                  <ShoppingCart className="h-4 w-4" />
-                  {outOfStock && !allowOrderZeroStock ? 'Out of Stock' : 'Add to Cart'}
-                </button>
+                <div className="mt-4 flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={outOfStock && !allowOrderZeroStock}
+                    onClick={() => handleAddToCart(product)}
+                    data-testid="add-to-cart"
+                    data-product-id={product.id}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                  >
+                    <ShoppingCart className="h-4 w-4" />
+                    {outOfStock && !allowOrderZeroStock ? 'Out of Stock' : 'Add to Cart'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleWishlist(product)}
+                    data-testid={`wishlist-toggle-${product.id}`}
+                    aria-label={`Toggle wishlist for ${product.name}`}
+                    className={`rounded-lg border p-2 transition ${
+                      isWishlisted
+                        ? 'border-rose-300 bg-rose-50 text-rose-600'
+                        : 'border-slate-300 bg-white text-slate-500 hover:text-rose-600'
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-rose-500' : ''}`} />
+                  </button>
+                </div>
               </article>
             );
           })}

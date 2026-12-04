@@ -198,6 +198,135 @@ CREATE TABLE IF NOT EXISTS defect_reports (
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (reporter_id) REFERENCES users(id)
 );
+
+CREATE TABLE IF NOT EXISTS pg_env_configs (
+  env TEXT PRIMARY KEY,
+  config_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS pg_modules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  route TEXT NOT NULL,
+  difficulty TEXT NOT NULL DEFAULT 'Beginner',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS pg_exercises (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  exercise_key TEXT NOT NULL UNIQUE,
+  module_slug TEXT NOT NULL,
+  title TEXT NOT NULL,
+  difficulty TEXT NOT NULL DEFAULT 'Beginner',
+  environment TEXT NOT NULL DEFAULT 'ALL',
+  application_name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  learning_objective TEXT NOT NULL,
+  preconditions TEXT NOT NULL DEFAULT '',
+  test_data_json TEXT NOT NULL DEFAULT '{}',
+  expected_result TEXT NOT NULL,
+  instructions TEXT NOT NULL,
+  hints TEXT NOT NULL DEFAULT '',
+  validation_type TEXT NOT NULL DEFAULT 'exact',
+  expected_answer TEXT NOT NULL DEFAULT '',
+  points INTEGER NOT NULL DEFAULT 10,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS pg_exercise_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  exercise_key TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  submitted_answer TEXT NOT NULL DEFAULT '',
+  passed INTEGER NOT NULL DEFAULT 0,
+  score INTEGER NOT NULL DEFAULT 0,
+  attempt_number INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pg_assessments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  assessment_key TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  assessment_type TEXT NOT NULL,
+  environment TEXT NOT NULL DEFAULT 'ALL',
+  module_slug TEXT NOT NULL,
+  time_limit_minutes INTEGER NOT NULL DEFAULT 15,
+  passing_score INTEGER NOT NULL DEFAULT 70,
+  questions_json TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS pg_assessment_results (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  assessment_key TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  total_points INTEGER NOT NULL,
+  percentage INTEGER NOT NULL,
+  passed INTEGER NOT NULL DEFAULT 0,
+  answers_json TEXT NOT NULL,
+  duration_seconds INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pg_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  exercise_key TEXT NOT NULL,
+  assigned_by TEXT NOT NULL DEFAULT 'Admin',
+  due_date TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Assigned',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, exercise_key),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pg_wishlist (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  product_id INTEGER NOT NULL,
+  environment TEXT NOT NULL DEFAULT 'DEV',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, product_id, environment),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pg_element_progress (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  element_slug TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  completed INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, element_slug, environment),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS pg_app_records (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_name TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  record_type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  data_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Active',
+  created_by INTEGER DEFAULT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `;
 
 export function getSchemaPostgres(schemaName: string): string {
@@ -388,6 +517,129 @@ CREATE TABLE IF NOT EXISTS defect_reports (
   assignee_name TEXT DEFAULT 'Unassigned',
   developer_notes TEXT DEFAULT '',
   qa_notes TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_env_configs (
+  env TEXT PRIMARY KEY,
+  config_json TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_modules (
+  id SERIAL PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  route TEXT NOT NULL,
+  difficulty TEXT NOT NULL DEFAULT 'Beginner',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_exercises (
+  id SERIAL PRIMARY KEY,
+  exercise_key TEXT NOT NULL UNIQUE,
+  module_slug TEXT NOT NULL,
+  title TEXT NOT NULL,
+  difficulty TEXT NOT NULL DEFAULT 'Beginner',
+  environment TEXT NOT NULL DEFAULT 'ALL',
+  application_name TEXT NOT NULL,
+  description TEXT NOT NULL,
+  learning_objective TEXT NOT NULL,
+  preconditions TEXT NOT NULL DEFAULT '',
+  test_data_json TEXT NOT NULL DEFAULT '{}',
+  expected_result TEXT NOT NULL,
+  instructions TEXT NOT NULL,
+  hints TEXT NOT NULL DEFAULT '',
+  validation_type TEXT NOT NULL DEFAULT 'exact',
+  expected_answer TEXT NOT NULL DEFAULT '',
+  points INTEGER NOT NULL DEFAULT 10,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_exercise_attempts (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exercise_key TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  submitted_answer TEXT NOT NULL DEFAULT '',
+  passed INTEGER NOT NULL DEFAULT 0,
+  score INTEGER NOT NULL DEFAULT 0,
+  attempt_number INTEGER NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_assessments (
+  id SERIAL PRIMARY KEY,
+  assessment_key TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  assessment_type TEXT NOT NULL,
+  environment TEXT NOT NULL DEFAULT 'ALL',
+  module_slug TEXT NOT NULL,
+  time_limit_minutes INTEGER NOT NULL DEFAULT 15,
+  passing_score INTEGER NOT NULL DEFAULT 70,
+  questions_json TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_assessment_results (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  assessment_key TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  total_points INTEGER NOT NULL,
+  percentage INTEGER NOT NULL,
+  passed INTEGER NOT NULL DEFAULT 0,
+  answers_json TEXT NOT NULL,
+  duration_seconds INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pg_assignments (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  exercise_key TEXT NOT NULL,
+  assigned_by TEXT NOT NULL DEFAULT 'Admin',
+  due_date TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Assigned',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, exercise_key)
+);
+
+CREATE TABLE IF NOT EXISTS pg_wishlist (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  environment TEXT NOT NULL DEFAULT 'DEV',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, product_id, environment)
+);
+
+CREATE TABLE IF NOT EXISTS pg_element_progress (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  element_slug TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  completed INTEGER NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, element_slug, environment)
+);
+
+CREATE TABLE IF NOT EXISTS pg_app_records (
+  id SERIAL PRIMARY KEY,
+  app_name TEXT NOT NULL,
+  environment TEXT NOT NULL,
+  record_type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  data_json TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'Active',
+  created_by INTEGER DEFAULT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ShoppingCart, Star } from 'lucide-react';
+import { ArrowLeft, Heart, ShoppingCart, Star } from 'lucide-react';
 import { ApiError, apiRequest, formatINR, resolveAssetUrl } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Product, Review } from '../types';
@@ -16,6 +16,7 @@ export const ProductDetailPage: React.FC = () => {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(true);
+  const [wishlisted, setWishlisted] = useState(false);
 
   const loadDetail = async () => {
     setLoading(true);
@@ -23,6 +24,11 @@ export const ProductDetailPage: React.FC = () => {
       const res = await apiRequest<{ product: Product; reviews: Review[] }>(`/products/${id}`);
       setProduct(res.product);
       setReviews(res.reviews);
+      if (user && res.product) {
+        apiRequest<{ items: Array<{ productId: number }> }>('/playground/wishlist', { skipAuthRedirect: true })
+          .then((w) => setWishlisted((w.items || []).some((it) => it.productId === res.product.id)))
+          .catch(() => undefined);
+      }
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Product not found.', 'error');
     } finally {
@@ -50,6 +56,25 @@ export const ProductDetailPage: React.FC = () => {
       showToast(`Added ${qty}x "${product.name}" to cart.`, 'success');
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Failed to add to cart.', 'error');
+    }
+  };
+
+  const handleToggleWishlist = async () => {
+    if (!product) return;
+    if (!user) {
+      showToast('Please sign in to save items to your wishlist.', 'info');
+      navigate('/login');
+      return;
+    }
+    try {
+      const res = await apiRequest<{ wishlisted: boolean }>('/playground/wishlist/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ productId: product.id }),
+      });
+      setWishlisted(res.wishlisted);
+      showToast(res.wishlisted ? 'Saved to wishlist.' : 'Removed from wishlist.', 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Failed to update wishlist.', 'error');
     }
   };
 
@@ -167,6 +192,19 @@ export const ProductDetailPage: React.FC = () => {
             >
               <ShoppingCart className="h-4 w-4" />
               {outOfStock && !allowZeroStock ? 'Out of Stock' : 'Add to Cart'}
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleWishlist}
+              data-testid="detail-wishlist-toggle"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-semibold transition ${
+                wishlisted
+                  ? 'border-rose-300 bg-rose-50 text-rose-700'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+              {wishlisted ? 'Wishlisted' : 'Wishlist'}
             </button>
           </div>
         </div>

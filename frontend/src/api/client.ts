@@ -37,8 +37,11 @@ export async function apiRequest<T = unknown>(
   options: RequestInit & { skipAuthRedirect?: boolean } = {}
 ): Promise<T> {
   const token = getStoredToken();
+  const savedTargetEnv = (localStorage.getItem('rbg_target_env') || (import.meta.env.VITE_APP_ENV as string) || 'DEV').toUpperCase();
+  const targetEnv = ['DEV', 'QA', 'UAT'].includes(savedTargetEnv) ? savedTargetEnv : 'DEV';
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Target-Env': targetEnv,
     ...((options.headers as Record<string, string>) || {}),
   };
 

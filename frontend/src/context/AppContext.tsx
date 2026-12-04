@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest, getStoredToken } from '../api/client';
+import { ENVIRONMENTS, FrontendEnvConfig, getStoredTargetEnv, setStoredTargetEnv } from '../environments';
 import { AppEnvironment, CartResponse, EnvMetadata, User } from '../types';
 
 export interface ToastMessage {
@@ -13,6 +14,11 @@ interface AppContextValue {
   token: string | null;
   authLoading: boolean;
   envMeta: EnvMetadata;
+  targetEnv: AppEnvironment;
+  setTargetEnv: (env: AppEnvironment) => void;
+  activeEnvConfig: FrontendEnvConfig;
+  allEnvConfigs: Record<AppEnvironment, FrontendEnvConfig>;
+  refreshEnvConfigs: () => Promise<void>;
   flags: Record<string, boolean>;
   cartCount: number;
   toasts: ToastMessage[];
@@ -46,6 +52,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [token, setToken] = useState<string | null>(() => getStoredToken());
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [envMeta, setEnvMeta] = useState<EnvMetadata>(DEFAULT_ENV_META);
+  const [targetEnv, setTargetEnvState] = useState<AppEnvironment>(() => getStoredTargetEnv(DEFAULT_ENV_META.env));
+  const [allEnvConfigs, setAllEnvConfigs] = useState<Record<AppEnvironment, FrontendEnvConfig>>(ENVIRONMENTS);
   const [flags, setFlags] = useState<Record<string, boolean>>({});
   const [cartCount, setCartCount] = useState<number>(0);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -114,10 +122,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [refreshCartCount]);
 
+  const refreshEnvConfigs = useCallback(async () => {
+    try {
+      const data = await apiRequest<{ environments: Record<AppEnvironment, FrontendEnvConfig> }>('/playground/environments', {
+        skipAuthRedirect: true,
+      });
+      if (data.environments) {
+        setAllEnvConfigs((prev) => ({
+          DEV: { ...prev.DEV, ...data.environments.DEV },
+          QA: { ...prev.QA, ...data.environments.QA },
+          UAT: { ...prev.UAT, ...data.environments.UAT },
+        }));
+      }
+    } catch {
+      // keep static fallback configs
+    }
+  }, []);
+
+  const setTargetEnv = useCallback(
+    (nextEnv: AppEnvironment) => {
+      setStoredTargetEnv(nextEnv);
+      setTargetEnvState(nextEnv);
+      addToast('info', `Switched target playground environment to ${nextEnv}`);
+      void refreshEnvConfigs();
+    },
+    [addToast, refreshEnvConfigs]
+  );
+
   useEffect(() => {
     refreshConfig();
+    refreshEnvConfigs();
     refreshUser();
-  }, [refreshConfig, refreshUser]);
+  }, [refreshConfig, refreshEnvConfigs, refreshUser]);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -172,6 +208,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         token,
         authLoading,
         envMeta,
+        targetEnv,
+        setTargetEnv,
+        activeEnvConfig: allEnvConfigs[targetEnv] || ENVIRONMENTS[targetEnv],
+        allEnvConfigs,
+        refreshEnvConfigs,
         flags,
         cartCount,
         toasts,

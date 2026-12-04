@@ -52,11 +52,11 @@ Steps:
 
 Create **3 separate projects** in Vercel (or Netlify) pointing to the **same GitHub repository** with Root Directory set to `frontend`:
 
-| Deployment | Example URL | Environment Variables |
+| Deployment | Live URL | Environment Variables |
 | :--- | :--- | :--- |
-| **DEV** | `https://testsphere-dev.vercel.app` (or `https://dev.testsphere.example.com`) | `VITE_APP_ENV=DEV`, `VITE_API_URL=https://testsphere-api-dev.onrender.com/api` |
-| **QA** | `https://testsphere-qa.vercel.app` (or `https://qa.testsphere.example.com`) | `VITE_APP_ENV=QA`, `VITE_API_URL=https://testsphere-api-qa.onrender.com/api` |
-| **UAT** | `https://testsphere-uat.vercel.app` (or `https://uat.testsphere.example.com`) | `VITE_APP_ENV=UAT`, `VITE_API_URL=https://testsphere-api-uat.onrender.com/api` |
+| **DEV** | `https://rbg-dev.vercel.app` | `VITE_APP_ENV=DEV`, `VITE_API_URL=/api` |
+| **QA** | `https://rbg-qa.vercel.app` | `VITE_APP_ENV=QA`, `VITE_API_URL=/api` |
+| **UAT** | `https://rbg-uat.vercel.app` | `VITE_APP_ENV=UAT`, `VITE_API_URL=/api` |
 
 Both `frontend/vercel.json` and `frontend/netlify.toml` include SPA fallback rewrites so direct route refreshes (`/products/1`, `/orders`, `/instructor/bugs`) never 404.
 

@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { BUG_CATALOG } from '../bugs/bugCatalog.js';
 import { config } from '../config/env.js';
 import { db } from './database.js';
+import { ensurePlaygroundSeeded } from './playgroundSeed.js';
 import { SEED_ACCOUNTS, SEED_CATEGORIES, SEED_COUPONS, SEED_PRODUCTS } from './seedData.js';
 
 const INDIAN_CITIES = [
@@ -19,6 +20,7 @@ export async function seedDatabase(forceReset = false): Promise<{ seeded: boolea
   if (!forceReset) {
     const existing = await db.get<{ cnt: number }>('SELECT COUNT(*) as cnt FROM users');
     if (existing && Number(existing.cnt) > 0) {
+      await ensurePlaygroundSeeded(false);
       return { seeded: false, env: config.appEnv };
     }
   }
@@ -224,6 +226,8 @@ export async function seedDatabase(forceReset = false): Promise<{ seeded: boolea
       'Verified responsive grid classes.',
     ]
   );
+
+  await ensurePlaygroundSeeded(true);
 
   return { seeded: true, env: config.appEnv };
 }

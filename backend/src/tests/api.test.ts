@@ -246,4 +246,101 @@ describe('TestSphere REST API & Bug Injection Integration Suite', () => {
     const detailRestored = await api('/api/products/1');
     assert.equal(typeof detailRestored.body.product.price, 'string');
   });
+
+  it('Playwright Playground API enforces environment isolation, exercises, assessments, mocks & wishlist', async () => {
+    const customerToken = await loginAs('customer@testsphere.com', 'Customer@123');
+
+    // 1. Environments configuration
+    const envRes = await api('/api/playground/environments');
+    assert.equal(envRes.status, 200);
+    assert.ok(envRes.body.environments.DEV);
+    assert.ok(envRes.body.environments.QA);
+    assert.ok(envRes.body.environments.UAT);
+
+    // 2. Banking environment isolation & transfer cap (UAT max = 25000, DEV max = 50000)
+    const uatOverCap = await api(
+      '/api/playground/apps/banking',
+      {
+        method: 'POST',
+        headers: { 'X-Target-Env': 'UAT' },
+        body: JSON.stringify({
+          recordType: 'transaction',
+          title: 'Over Cap Test Transfer',
+          data: { amount: 30000, recipient: 'Priya Nair' },
+        }),
+      },
+      customerToken
+    );
+    assert.equal(uatOverCap.status, 400);
+
+    const devWithinCap = await api(
+      '/api/playground/apps/banking',
+      {
+        method: 'POST',
+        headers: { 'X-Target-Env': 'DEV' },
+        body: JSON.stringify({
+          recordType: 'transaction',
+          title: 'Valid DEV Transfer',
+          data: { amount: 2000, recipient: 'Priya Nair' },
+        }),
+      },
+      customerToken
+    );
+    assert.equal(devWithinCap.status, 201);
+
+    // 3. Exercise submission & progress tracking
+    const attemptRes = await api(
+      '/api/playground/exercises/EX-API-001/attempt',
+      {
+        method: 'POST',
+        headers: { 'X-Target-Env': 'QA' },
+        body: JSON.stringify({ answer: '400' }),
+      },
+      customerToken
+    );
+    assert.equal(attemptRes.status, 200);
+    assert.equal(attemptRes.body.passed, true);
+
+    // 4. Server-graded assessment submission (answer key is stripped from GET)
+    const asmList = await api('/api/playground/assessments');
+    assert.equal(asmList.status, 200);
+    assert.equal(asmList.body.assessments[0].questions[0].correctIndex, undefined);
+
+    const asmSubmit = await api(
+      '/api/playground/assessments/ASM-ELEM-01/submit',
+      {
+        method: 'POST',
+        headers: { 'X-Target-Env': 'QA' },
+        body: JSON.stringify({ answers: { q1: 1, q2: 1, q3: 1, q4: 1 }, durationSeconds: 20 }),
+      },
+      customerToken
+    );
+    assert.equal(asmSubmit.status, 200);
+    assert.equal(asmSubmit.body.passed, true);
+    assert.equal(asmSubmit.body.percentage, 100);
+
+    // 5. Mock CRUD + Wishlist toggle
+    const badMock = await api('/api/playground/mock/items', {
+      method: 'POST',
+      body: JSON.stringify({ name: '' }),
+    });
+    assert.equal(badMock.status, 400);
+
+    const okMock = await api('/api/playground/mock/items', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Playwright Mock Item' }),
+    });
+    assert.equal(okMock.status, 201);
+
+    const wishRes = await api(
+      '/api/playground/wishlist/toggle',
+      {
+        method: 'POST',
+        body: JSON.stringify({ productId: 1 }),
+      },
+      customerToken
+    );
+    assert.equal(wishRes.status, 200);
+    assert.equal(wishRes.body.wishlisted, true);
+  });
 });

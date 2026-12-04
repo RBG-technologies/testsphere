@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ShieldAlert, Trash2 } from 'lucide-react';
 import { ApiError, apiRequest, formatINR } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AdminPlaygroundPanel } from '../components/AdminPlaygroundPanel';
 import { useApp } from '../context/AppContext';
 import { Category, Product } from '../types';
 
-type AdminTab = 'products' | 'categories' | 'orders' | 'customers' | 'coupons';
+type AdminTab = 'products' | 'categories' | 'orders' | 'customers' | 'coupons' | 'playground';
 
 export const AdminPage: React.FC = () => {
   const { envMeta, showToast } = useApp();
@@ -180,7 +181,7 @@ export const AdminPage: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-        {(['products', 'categories', 'orders', 'customers', 'coupons'] as AdminTab[]).map((t) => (
+        {(['products', 'categories', 'orders', 'customers', 'coupons', 'playground'] as AdminTab[]).map((t) => (
           <button
             key={t}
             type="button"
@@ -486,6 +487,8 @@ export const AdminPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {tab === 'playground' && <AdminPlaygroundPanel />}
 
       <ConfirmDialog
         open={deleteTargetId !== null}

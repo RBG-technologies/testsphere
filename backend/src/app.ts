@@ -15,6 +15,7 @@ import { dashboardRouter } from './routes/dashboardRoutes.js';
 import defectRoutes from './routes/defectRoutes.js';
 import instructorRoutes from './routes/instructorRoutes.js';
 import { orderRouter } from './routes/orderRoutes.js';
+import { playgroundRouter } from './routes/playgroundRoutes.js';
 import { categoryRouter, productRouter } from './routes/productRoutes.js';
 import { profileRouter } from './routes/profileRoutes.js';
 
@@ -114,6 +115,7 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/defects', defectRoutes);
   app.use('/api/instructor', instructorRoutes);
+  app.use('/api/playground', playgroundRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });

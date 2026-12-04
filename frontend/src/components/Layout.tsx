@@ -1,9 +1,21 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
+  Award,
+  BookOpen,
+  Boxes,
   Bug,
   CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
   ClipboardList,
+  Code2,
+  Cpu,
+  FlaskConical,
+  Globe,
+  Info,
+  Layers,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -12,31 +24,38 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingCart,
+  TrendingUp,
   User as UserIcon,
   X,
-  AlertCircle,
-  Info,
 } from 'lucide-react';
 import { API_BASE_URL } from '../api/client';
 import { useApp } from '../context/AppContext';
+import { AppEnvironment } from '../types';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, envMeta, flags, cartCount, toasts, removeToast, logoutSession } = useApp();
+  const { user, envMeta, targetEnv, setTargetEnv, activeEnvConfig, flags, cartCount, toasts, removeToast, logoutSession } =
+    useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const envBadgeStyles =
-    envMeta.env === 'QA'
+    targetEnv === 'QA'
       ? 'bg-blue-600 text-white border-blue-700'
-      : envMeta.env === 'UAT'
+      : targetEnv === 'UAT'
         ? 'bg-emerald-600 text-white border-emerald-700'
         : 'bg-orange-500 text-white border-orange-600';
 
   const mobileOverflowBug = Boolean(flags.ui_mobile_header_overflow);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors whitespace-nowrap ${
       isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+    }`;
+
+  const subNavLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+      isActive ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
     }`;
 
   const handleLogout = async () => {
@@ -48,6 +67,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const showAdminLink = user && ['admin', 'instructor'].includes(user.role);
   const showInstructorLink = user && user.role === 'instructor';
 
+  const pathSegments = location.pathname.split('/').filter(Boolean);
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -56,10 +77,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             mobileOverflowBug ? 'overflow-x-visible' : ''
           }`}
         >
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Link
               to="/"
-              className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900"
+              className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900"
               data-testid="brand-logo"
             >
               <img
@@ -67,17 +88,48 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 alt="RBG technologies logo"
                 className="h-9 w-9 rounded-full object-cover shadow-sm ring-1 ring-slate-200"
               />
-              <span>RBG technologies</span>
+              <span className="hidden sm:inline">RBG technologies</span>
             </Link>
 
             <span
               data-testid="env-badge"
-              title={envMeta.description}
+              title={activeEnvConfig.description}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold tracking-wider shadow-sm ${envBadgeStyles}`}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
-              {envMeta.env}
+              {targetEnv}
             </span>
+
+            {/* Global Environment Switcher */}
+            <div
+              role="group"
+              aria-label="Target Environment Switcher"
+              data-testid="global-env-switcher"
+              className="hidden lg:inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold"
+            >
+              {(['DEV', 'QA', 'UAT'] as AppEnvironment[]).map((env) => {
+                const active = targetEnv === env;
+                const activeColor =
+                  env === 'DEV'
+                    ? 'bg-orange-500 text-white'
+                    : env === 'QA'
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-emerald-600 text-white';
+                return (
+                  <button
+                    key={env}
+                    type="button"
+                    onClick={() => setTargetEnv(env)}
+                    data-testid={`switch-env-${env}`}
+                    className={`rounded-md px-2 py-0.5 transition ${
+                      active ? activeColor : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {env}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Primary Navigation */}
@@ -104,7 +156,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             {showDefectsLink && (
               <NavLink to="/defects" className={navLinkClass} data-testid="nav-defects">
                 <Bug className="h-4 w-4" />
-                Defect Tracker
+                Defects
               </NavLink>
             )}
             {showAdminLink && (
@@ -122,12 +174,12 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/cart"
               data-testid="nav-cart"
               aria-label={`Shopping cart with ${cartCount} items`}
-              className="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <ShoppingCart className="h-4 w-4 text-indigo-600" />
               <span className="hidden sm:inline">Cart</span>
@@ -140,23 +192,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </Link>
 
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Link
                   to="/profile"
                   data-testid="nav-profile"
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
                 >
                   <UserIcon className="h-4 w-4 text-slate-500" />
-                  <span className="max-w-[120px] truncate">{user.fullName.split(' ')[0]}</span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                    {user.role.replace('_', ' ')}
-                  </span>
+                  <span className="max-w-[100px] truncate">{user.fullName.split(' ')[0]}</span>
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
                   data-testid="logout-button"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-red-50 hover:text-red-700 hover:border-red-200"
                 >
                   <LogOut className="h-4 w-4" />
                   <span className="hidden sm:inline">Logout</span>
@@ -166,7 +215,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               <Link
                 to="/login"
                 data-testid="nav-login"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
               >
                 <LogIn className="h-4 w-4" />
                 Sign In
@@ -186,9 +235,70 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         </div>
 
+        {/* Playground Navigation Bar */}
+        <div className="border-t border-slate-100 bg-slate-50/90">
+          <div className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-1.5 sm:px-6 lg:px-8">
+            <NavLink to="/environments" className={subNavLinkClass} data-testid="nav-environments">
+              <Globe className="h-3.5 w-3.5" />
+              Environments
+            </NavLink>
+            <NavLink to="/apps" className={subNavLinkClass} data-testid="nav-apps">
+              <Layers className="h-3.5 w-3.5" />
+              Practice Apps
+            </NavLink>
+            <NavLink to="/elements" className={subNavLinkClass} data-testid="nav-elements">
+              <Boxes className="h-3.5 w-3.5" />
+              Elements Playground
+            </NavLink>
+            <NavLink to="/advanced" className={subNavLinkClass} data-testid="nav-advanced">
+              <Cpu className="h-3.5 w-3.5" />
+              Advanced Automation
+            </NavLink>
+            <NavLink to="/api-playground" className={subNavLinkClass} data-testid="nav-api-playground">
+              <Code2 className="h-3.5 w-3.5" />
+              API Playground
+            </NavLink>
+            <NavLink to="/learning-center" className={subNavLinkClass} data-testid="nav-learning-center">
+              <BookOpen className="h-3.5 w-3.5" />
+              Learning Center
+            </NavLink>
+            <NavLink to="/assignments" className={subNavLinkClass} data-testid="nav-assignments">
+              <FlaskConical className="h-3.5 w-3.5" />
+              Assignments
+            </NavLink>
+            <NavLink to="/challenges" className={subNavLinkClass} data-testid="nav-challenges">
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Challenges
+            </NavLink>
+            <NavLink to="/assessments" className={subNavLinkClass} data-testid="nav-assessments">
+              <Award className="h-3.5 w-3.5" />
+              Assessments
+            </NavLink>
+            <NavLink to="/progress" className={subNavLinkClass} data-testid="nav-progress">
+              <TrendingUp className="h-3.5 w-3.5" />
+              My Progress
+            </NavLink>
+          </div>
+        </div>
+
         {/* Mobile Drawer */}
         {mobileMenuOpen && !mobileOverflowBug && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2">
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+              <span className="text-xs font-semibold text-slate-500">Environment:</span>
+              {(['DEV', 'QA', 'UAT'] as AppEnvironment[]).map((env) => (
+                <button
+                  key={env}
+                  type="button"
+                  onClick={() => setTargetEnv(env)}
+                  className={`rounded px-2.5 py-1 text-xs font-bold ${
+                    targetEnv === env ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {env}
+                </button>
+              ))}
+            </div>
             <NavLink to="/dashboard" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>
               Dashboard
             </NavLink>
@@ -219,6 +329,40 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         )}
       </header>
+
+      {/* Breadcrumbs */}
+      {pathSegments.length > 0 && (
+        <div className="border-b border-slate-200/70 bg-white/70">
+          <nav
+            aria-label="Breadcrumb"
+            data-testid="breadcrumb-nav"
+            className="mx-auto flex max-w-7xl items-center gap-1.5 px-4 py-2 text-xs text-slate-500 sm:px-6 lg:px-8"
+          >
+            <Link to="/" className="hover:text-indigo-600 font-medium">
+              Home
+            </Link>
+            {pathSegments.map((seg, idx) => {
+              const href = '/' + pathSegments.slice(0, idx + 1).join('/');
+              const isLast = idx === pathSegments.length - 1;
+              return (
+                <React.Fragment key={href}>
+                  <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                  {isLast ? (
+                    <span className="font-semibold text-slate-800 capitalize">{seg.replace(/-/g, ' ')}</span>
+                  ) : (
+                    <Link to={href} className="hover:text-indigo-600 capitalize">
+                      {seg.replace(/-/g, ' ')}
+                    </Link>
+                  )}
+                </React.Fragment>
+              );
+            })}
+            <span className="ml-auto hidden sm:inline text-[11px] text-slate-500" data-testid="active-env-notice">
+              {activeEnvConfig.scenarioNotice}
+            </span>
+          </nav>
+        </div>
+      )}
 
       {/* Toast Notifications */}
       <div
@@ -271,16 +415,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               alt="RBG technologies logo"
               className="h-5 w-5 rounded-full object-cover"
             />
-            <span className="font-semibold text-slate-700">RBG technologies QA Practice Platform</span>
+            <span className="font-semibold text-slate-700">RBG technologies Playwright Automation Playground</span>
             <span>•</span>
-            <span>Environment: {envMeta.env}</span>
-            {envMeta.restrictedAdmin && (
-              <span className="rounded bg-emerald-50 px-2 py-0.5 text-emerald-700 font-medium">
-                Release Candidate Mode
-              </span>
-            )}
+            <span>Active Target: {targetEnv} (Server: {envMeta.env})</span>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <a
               href={`${API_BASE_URL}/docs`}
               target="_blank"
@@ -289,11 +428,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             >
               Swagger API Docs
             </a>
+            <Link to="/elements" className="hover:text-slate-800">
+              Elements
+            </Link>
+            <Link to="/apps" className="hover:text-slate-800">
+              Practice Apps
+            </Link>
+            <Link to="/learning-center" className="hover:text-slate-800">
+              Learning Center
+            </Link>
             <Link to="/defects" className="hover:text-slate-800">
               Defect Tracker
-            </Link>
-            <Link to="/products" className="hover:text-slate-800">
-              Catalog
             </Link>
           </div>
         </div>

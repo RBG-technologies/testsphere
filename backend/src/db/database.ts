@@ -150,6 +150,16 @@ class DatabaseAdapter {
   async resetAllData(): Promise<void> {
     await this.init();
     const tables = [
+      'pg_app_records',
+      'pg_element_progress',
+      'pg_wishlist',
+      'pg_assignments',
+      'pg_assessment_results',
+      'pg_assessments',
+      'pg_exercise_attempts',
+      'pg_exercises',
+      'pg_modules',
+      'pg_env_configs',
       'defect_reports',
       'bugs',
       'order_tracking_events',

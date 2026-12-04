@@ -44,11 +44,18 @@ export const HomePage: React.FC = () => {
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <Link
-              to="/products"
-              data-testid="hero-shop-button"
+              to="/elements"
+              data-testid="hero-playground-button"
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-6 py-3 text-sm font-semibold text-white shadow-lg hover:bg-indigo-400"
             >
-              Browse Catalog <ArrowRight className="h-4 w-4" />
+              Open Elements Playground <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              to="/products"
+              data-testid="hero-shop-button"
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/50 bg-indigo-900/50 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-800/60"
+            >
+              Browse Storefront
             </Link>
             <Link
               to="/dashboard"
@@ -99,6 +106,37 @@ export const HomePage: React.FC = () => {
             Log bug reports with severity, steps to reproduce, and screenshots, then transition defects through triage,
             developer fix, QA retest, and closure.
           </p>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm" data-testid="home-playground-hub">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Playwright Automation Testing Playground</h2>
+            <p className="text-xs text-slate-600">Explore interactive modules across DEV, QA &amp; UAT environments.</p>
+          </div>
+          <Link to="/learning-center" className="text-xs font-semibold text-indigo-600 hover:underline">
+            View Playwright Curriculum &rarr;
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 text-xs">
+          {[
+            { to: '/environments', title: 'Environments', sub: 'DEV • QA • UAT' },
+            { to: '/apps', title: '8 Practice Apps', sub: 'Banking, HR, Travel...' },
+            { to: '/elements', title: 'Elements Lab', sub: 'Inputs to Shadow DOM' },
+            { to: '/advanced', title: '20 Scenarios', sub: 'Flaky, Delays & DOM' },
+            { to: '/api-playground', title: 'API Testing', sub: 'REST Builder & Mocks' },
+            { to: '/assessments', title: 'Assessments', sub: 'Graded Quizzes & Progress' },
+          ].map((card) => (
+            <Link
+              key={card.to}
+              to={card.to}
+              className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 transition hover:border-indigo-300 hover:bg-indigo-50/40"
+            >
+              <p className="font-bold text-slate-900">{card.title}</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">{card.sub}</p>
+            </Link>
+          ))}
         </div>
       </section>
 
