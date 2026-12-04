@@ -28,24 +28,62 @@ class DatabaseAdapter {
   private sqlite: DatabaseSync | null = null;
   private pgPool: Pool | null = null;
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
   public readonly engine: 'postgres' | 'sqlite';
 
   constructor() {
     this.engine = config.databaseUrl ? 'postgres' : 'sqlite';
   }
 
+  private async connectPgWithRetry() {
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        return await this.pgPool!.connect();
+      } catch (err) {
+        lastErr = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (
+          attempt < 4 &&
+          (msg.includes('EMAXCONNSESSION') || msg.includes('max clients reached') || msg.includes('timeout'))
+        ) {
+          await new Promise((r) => setTimeout(r, 120 * Math.pow(2, attempt)));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr;
+  }
+
   async init(): Promise<void> {
+    if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
+
+    this.initPromise = this.performInit().catch((err) => {
+      this.initPromise = null;
+      throw err;
+    });
+    return this.initPromise;
+  }
+
+  private async performInit(): Promise<void> {
     if (this.initialized) return;
 
     if (this.engine === 'postgres') {
-      this.pgPool = new Pool({
-        connectionString: config.databaseUrl,
-        max: 3,
-        ssl: config.databaseUrl.includes('localhost') || config.databaseUrl.includes('127.0.0.1')
-          ? false
-          : { rejectUnauthorized: false },
-      });
-      const client = await this.pgPool.connect();
+      if (!this.pgPool) {
+        this.pgPool = new Pool({
+          connectionString: config.databaseUrl,
+          max: 1,
+          idleTimeoutMillis: 1000,
+          connectionTimeoutMillis: 10000,
+          allowExitOnIdle: true,
+          ssl: config.databaseUrl.includes('localhost') || config.databaseUrl.includes('127.0.0.1')
+            ? false
+            : { rejectUnauthorized: false },
+        });
+      }
+      const client = await this.connectPgWithRetry();
       try {
         const schemaExists = await client.query(
           'SELECT 1 FROM information_schema.schemata WHERE schema_name = $1',
@@ -54,7 +92,13 @@ class DatabaseAdapter {
         if (schemaExists.rowCount === 0) {
           await client.query(`CREATE SCHEMA IF NOT EXISTS "${config.dbSchema}"`);
         }
-        await client.query(getSchemaPostgres(config.dbSchema).replace(/CREATE SCHEMA IF NOT EXISTS "[^"]+";\s*/i, ''));
+        const pgReady = await client.query(
+          `SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'pg_app_records'`,
+          [config.dbSchema]
+        );
+        if (pgReady.rowCount === 0) {
+          await client.query(getSchemaPostgres(config.dbSchema).replace(/CREATE SCHEMA IF NOT EXISTS "[^"]+";\s*/i, ''));
+        }
       } finally {
         client.release();
       }
@@ -76,7 +120,7 @@ class DatabaseAdapter {
   async query<T = DbRow>(sql: string, params: unknown[] = []): Promise<T[]> {
     await this.init();
     if (this.pgPool) {
-      const client = await this.pgPool.connect();
+      const client = await this.connectPgWithRetry();
       try {
         await client.query(`SET search_path TO "${config.dbSchema}", public`);
         const res = await client.query(sql, params);
@@ -99,7 +143,7 @@ class DatabaseAdapter {
   async run(sql: string, params: unknown[] = []): Promise<RunResult> {
     await this.init();
     if (this.pgPool) {
-      const client = await this.pgPool.connect();
+      const client = await this.connectPgWithRetry();
       try {
         await client.query(`SET search_path TO "${config.dbSchema}", public`);
         const isInsert = /^\s*INSERT\s+/i.test(sql) && !/\bRETURNING\b/i.test(sql);
@@ -135,7 +179,7 @@ class DatabaseAdapter {
   async execRaw(sql: string): Promise<void> {
     await this.init();
     if (this.pgPool) {
-      const client = await this.pgPool.connect();
+      const client = await this.connectPgWithRetry();
       try {
         await client.query(`SET search_path TO "${config.dbSchema}", public`);
         await client.query(sql);

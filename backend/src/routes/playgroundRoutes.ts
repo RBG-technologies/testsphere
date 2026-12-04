@@ -29,11 +29,20 @@ async function getStoredEnvConfig(env: AppEnvironment): Promise<EnvironmentConfi
 playgroundRouter.get('/environments', async (req, res) => {
   try {
     const activeEnv = getReqEnv(req);
+    const rows = await db.query<{ env: string; config_json: string }>('SELECT env, config_json FROM pg_env_configs');
     const envs: Record<AppEnvironment, EnvironmentConfig> = {
-      DEV: await getStoredEnvConfig('DEV'),
-      QA: await getStoredEnvConfig('QA'),
-      UAT: await getStoredEnvConfig('UAT'),
+      DEV: getEnvironmentConfig('DEV'),
+      QA: getEnvironmentConfig('QA'),
+      UAT: getEnvironmentConfig('UAT'),
     };
+    for (const row of rows) {
+      const key = normalizeEnv(row.env);
+      try {
+        envs[key] = JSON.parse(row.config_json) as EnvironmentConfig;
+      } catch {
+        // retain fallback
+      }
+    }
     res.json({ activeEnv, environments: envs, activeConfig: envs[activeEnv] });
   } catch (err) {
     console.error('[Playground Environments Error]', err);
